@@ -184,6 +184,21 @@ canvas#upg-canvas{width:100%;height:100%;filter:drop-shadow(0 8px 24px rgba(0,23
 .admin-item svg{width:100%;height:auto;display:block}
 .section-title{margin-bottom:12px;font-size:18px}
 .hint{font-size:12px;color:var(--text-muted);font-weight:500;line-height:1.5}
+.idx-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.idx-bar-wrap{height:6px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden;margin-bottom:10px}
+.idx-bar{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--primary),var(--ton),var(--gold));box-shadow:0 0 10px rgba(125,95,255,.5);transition:width .6s cubic-bezier(.25,.46,.45,.94)}
+.idx-legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.idx-chip{font-size:9px;font-weight:800;padding:3px 6px;border-radius:6px;border:1px solid;text-transform:uppercase;letter-spacing:.3px}
+.idx-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.idx-cell{position:relative;aspect-ratio:1;border-radius:12px;border:1px solid var(--glass-border);background:rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .2s,background .2s}
+.idx-cell:active{transform:scale(.9)}
+.idx-cell .idx-svg{width:76%;height:76%;display:flex;align-items:center;justify-content:center}
+.idx-cell .idx-svg svg{width:100%;height:100%}
+.idx-cell.own{border-color:var(--rc);background:rgba(255,255,255,.08)}
+.idx-cell.was .idx-svg{filter:grayscale(.85) brightness(.75);opacity:.65}
+.idx-cell.new .idx-svg{filter:grayscale(1) brightness(.3);opacity:.55}
+.idx-n{position:absolute;top:2px;right:3px;font-size:8px;font-weight:800;color:#fff;background:var(--primary);padding:1px 4px;border-radius:6px;z-index:2}
+.idx-lock{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:8px;font-weight:800;color:var(--text-muted);z-index:2}
 .lg-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
 .lg-cmp>div{background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:16px;padding:12px 10px;text-align:center}
 .lg-cmp .lc-ico{font-size:24px}
@@ -239,6 +254,7 @@ canvas#upg-canvas{width:100%;height:100%;filter:drop-shadow(0 8px 24px rgba(0,23
 <div id="view-market" class="view">
 <div class="arena-header"><button class="back-btn" data-act="back">←</button><span class="arena-title">Рынок</span></div>
 <div class="glass-card" style="padding:12px 16px;"><div class="stars-line">✨ Игровые звёзды: <span id="market-stars">0</span><span class="hint" style="margin-left:auto;">не Telegram Stars</span></div></div>
+<button class="action-btn" data-act="sell-pick" style="margin-bottom:16px;">Продать подарок 🛒</button>
 <h3 class="section-title">Кейсы</h3>
 <div class="glass-card" style="--rc:#8a8a9e;">
 <div class="rarity-stripe"></div>
@@ -257,7 +273,7 @@ canvas#upg-canvas{width:100%;height:100%;filter:drop-shadow(0 8px 24px rgba(0,23
 <button class="mini-btn" data-act="market-refresh" style="flex:none;padding:7px 12px;">Обновить 🔄</button>
 </div>
 <div class="gift-grid" id="market-grid"></div>
-<p class="hint" style="margin-top:14px;text-align:center;">Обычные — за FC · остальные — за ✨ игровые звёзды.<br>Комиссия сервиса 5%. Выставить: Профиль → Инвентарь → «Рынок».</p>
+<p class="hint" style="margin-top:14px;text-align:center;">Обычные — за FC · остальные — за ✨ игровые звёзды.<br>Комиссия сервиса 5%. Подарок уходит из инвентаря только при выставлении.</p>
 </div>
 
 <div id="view-upgrade" class="view">
@@ -274,7 +290,7 @@ canvas#upg-canvas{width:100%;height:100%;filter:drop-shadow(0 8px 24px rgba(0,23
 <div class="tariff-pill" id="tariff-stars" data-act="tariff" data-t="stars">5 ✨<small>шанс ×1.25 · сектор больше</small></div>
 </div>
 <button class="action-btn" id="btn-upgrade" data-act="upg-go">Апгрейд ⚡</button>
-<p class="hint" style="margin-top:10px;text-align:center;">Неудача — подарок сгорает. Чем выше цель, тем меньше шанс.<br>При нехватке ✨ доплата реальными ⭐ Telegram.</p>
+<p class="hint" style="margin-top:10px;text-align:center;">Неудача — подарок сгорает. Выставленный на рынок подарок апгрейдить нельзя.<br>При нехватке ✨ доплата реальными ⭐ Telegram.</p>
 </div>
 </div>
 
@@ -313,6 +329,14 @@ canvas#upg-canvas{width:100%;height:100%;filter:drop-shadow(0 8px 24px rgba(0,23
 <div class="glass-card"><input type="text" id="promo-input" placeholder="Введите секретный код..." style="margin-bottom:12px;"><button class="action-btn secondary-btn" data-act="promo">Активировать</button></div>
 <h3 class="section-title" style="margin-top:20px;">🎒 Инвентарь</h3>
 <div class="glass-card"><div id="inv-cases"></div><div class="gift-grid" id="inv-gifts"></div></div>
+<h3 class="section-title" style="margin-top:20px;">📚 Индекс подарков</h3>
+<div class="glass-card">
+<div class="idx-head"><span class="hint">Открыто подарков</span><span style="font-weight:800;color:var(--gold);"><span id="idx-count">0</span> / 25</span></div>
+<div class="idx-bar-wrap"><div class="idx-bar" id="idx-bar" style="width:0%"></div></div>
+<div class="idx-legend" id="idx-legend"></div>
+<div class="idx-grid" id="idx-grid"></div>
+<p class="hint" style="margin-top:10px;text-align:center;">Яркие — есть сейчас · «был» — уже выпадали · 🔒 — ещё не найдены</p>
+</div>
 <div class="glass-card"><label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:8px;">ID Аккаунта</label><input type="text" id="profile-id" readonly style="opacity:.7;font-size:14px;"></div>
 </div>
 </main>
@@ -333,6 +357,7 @@ const ADMIN_ID=9269824401;
 const CASE_PRICE=50000,UPG_FC=10000,UPG_STARS=5,MARKET_FEE=.05,EDGE_FC=.72,EDGE_STARS=.90;
 const RARITIES={common:{name:'Обычный',color:'#8a8a9e',value:50000},rare:{name:'Редкий',color:'#0098ea',value:150000},epic:{name:'Эпический',color:'#7d5fff',value:450000},legendary:{name:'Легендарный',color:'#ffaa00',value:1350000},mythic:{name:'Мифический',color:'#ff3d71',value:4000000}};
 const R_ORDER=['common','rare','epic','legendary','mythic'];
+const PROMOS={START:{fc:500},FOODUP:{fc:1000},VIP2026:{fc:2500},CASES10:{cases:10},MILLION:{fc:1000000}};
 
 /* ================= FX ================= */
 const FX={canvas:null,ctx:null,particles:[],animId:null,
@@ -391,9 +416,13 @@ const GIFTS=[
 const GIFT_MAP=Object.fromEntries(GIFTS.map(g=>[g.id,g]));
 const COMMONS=GIFTS.filter(g=>g.r==='common');
 const CASE_SVG=`<svg viewBox="0 0 100 100"><defs><linearGradient id="g-cs" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3a3a4a"/><stop offset="100%" stop-color="#15151f"/></linearGradient></defs><rect x="15" y="32" width="70" height="52" rx="8" fill="url(#g-cs)" stroke="#8a8a9e" stroke-width="2"/><rect x="12" y="22" width="76" height="18" rx="6" fill="#2a2a38" stroke="#8a8a9e" stroke-width="2"/><rect x="44" y="34" width="12" height="16" rx="3" fill="#8a8a9e"/><circle cx="50" cy="40" r="2.5" fill="#15151f"/><text x="50" y="74" font-size="26" text-anchor="middle" fill="#8a8a9e" font-weight="bold">?</text><circle cx="24" cy="50" r="2" fill="#8a8a9e"/><circle cx="76" cy="50" r="2" fill="#8a8a9e"/><circle cx="24" cy="76" r="2" fill="#8a8a9e"/><circle cx="76" cy="76" r="2" fill="#8a8a9e"/></svg>`;
+let _svgSeq=0;
+function uniqSvg(src){const n=++_svgSeq;return src.replace(/id="([^"]+)"/g,(m,id)=>`id="${id}-${n}"`).replace(/url\(#([^)]+)\)/g,(m,id)=>`url(#${id}-${n})`);}
+const svgOf=g=>uniqSvg(g.svg);
+const caseSvg=()=>uniqSvg(CASE_SVG);
 
 /* ================= STATE ================= */
-const State={user:{id:null,username:'Guest',avatar:'',balance:250,stars:0,inv:{},cases:0,gamesPlayed:0,wins:0,usedPromos:[],lastDailyBonus:0,admin:false,adminMode:false,feeStars:0,feeFc:0},
+const State={user:{id:null,username:'Guest',avatar:'',balance:250,stars:0,inv:{},seen:{},cases:0,gamesPlayed:0,wins:0,usedPromos:[],lastDailyBonus:0,admin:false,adminMode:false,feeStars:0,feeFc:0},
 market:[],rounds:{},pending:{},seq:1,online:false,tg:window.Telegram?window.Telegram.WebApp:null,currentGame:null};
 const upg={src:null,target:null,tariff:'fc',rot:0,busy:false};
 const minesUI={count:3,active:false,opened:[],bet:0,mines:3,mult:1};
@@ -408,8 +437,10 @@ const isGod=()=>State.user.admin&&State.user.adminMode;
 const payoutOf=p=>Math.floor(p*(1-MARKET_FEE));
 const upgChance=(s,t,tariff)=>isGod()?1:Math.min(.85,Math.max(.01,RARITIES[s].value/RARITIES[t].value*(tariff==='stars'?EDGE_STARS:EDGE_FC)));
 const minesMult=(o,m)=>{let x=1;for(let i=0;i<o;i++)x*=(25-i)/(25-m-i);return x;};
-function persist(){if(State.online)return;try{localStorage.setItem('foodup_v7',JSON.stringify(State.user));localStorage.setItem('foodup_market_v7',JSON.stringify({m:State.market,s:State.seq}));localStorage.setItem('foodup_rounds_v7',JSON.stringify(State.rounds));}catch(e){}}
-function loadLocal(){try{const d=localStorage.getItem('foodup_v7');if(d)State.user={...State.user,...JSON.parse(d)};const m=localStorage.getItem('foodup_market_v7');if(m){const p=JSON.parse(m);State.market=p.m||[];State.seq=p.s||1;}const r=localStorage.getItem('foodup_rounds_v7');if(r)State.rounds=JSON.parse(r);}catch(e){}}
+const owns=id=>(State.user.inv[id]||0)>0;
+function giveGift(u,id){u.inv[id]=(u.inv[id]||0)+1;u.seen=u.seen||{};u.seen[id]=(u.seen[id]||0)+1;}
+function persist(){if(State.online)return;try{localStorage.setItem('foodup_v8',JSON.stringify(State.user));localStorage.setItem('foodup_market_v8',JSON.stringify({m:State.market,s:State.seq}));localStorage.setItem('foodup_rounds_v8',JSON.stringify(State.rounds));}catch(e){}}
+function loadLocal(){try{const d=localStorage.getItem('foodup_v8');if(d)State.user={...State.user,...JSON.parse(d)};if(!State.user.seen)State.user.seen={};const m=localStorage.getItem('foodup_market_v8');if(m){const p=JSON.parse(m);State.market=p.m||[];State.seq=p.s||1;}const r=localStorage.getItem('foodup_rounds_v8');if(r)State.rounds=JSON.parse(r);}catch(e){}}
 
 /* ================= LOCAL BACKEND (демо) ================= */
 const Local={
@@ -417,26 +448,26 @@ pay(u,n){if(isGod())return true;if(u.balance<n)return false;u.balance-=n;return 
 sync(){State.user.admin=State.user.id===ADMIN_ID;return{user:{...State.user},market:State.market.filter(l=>l.status===0)};},
 market(){return{market:State.market.filter(l=>l.status===0)};},
 daily(){const now=Date.now();if(now-State.user.lastDailyBonus<=86400000)return{error:'Бонус еще недоступен'};State.user.balance+=250;State.user.lastDailyBonus=now;persist();return{ok:true};},
-promo(d){const c=(d.code||'').trim().toUpperCase(),P={START:500,FOODUP:1000,VIP2026:2500};if(State.user.usedPromos.includes(c))return{error:'Код уже использован'};if(!P[c])return{error:'Неверный код'};State.user.balance+=P[c];State.user.usedPromos.push(c);persist();return{ok:true,amount:P[c]};},
+promo(d){const c=(d.code||'').trim().toUpperCase();if(State.user.usedPromos.includes(c))return{error:'Код уже использован'};const p=PROMOS[c];if(!p)return{error:'Неверный код'};if(p.fc)State.user.balance+=p.fc;if(p.cases)State.user.cases+=p.cases;State.user.usedPromos.push(c);persist();return{ok:true,amount:p.fc||0,cases:p.cases||0};},
 topup(d){return{demo:true,reward:d.stars*50};},
 caseBuy(){if(!this.pay(State.user,CASE_PRICE))return{error:'Недостаточно FC'};State.user.cases++;persist();return{ok:true};},
-caseOpen(){if(State.user.cases<1)return{error:'Нет кейсов'};State.user.cases--;const g=randGift('common');State.user.inv[g]=(State.user.inv[g]||0)+1;persist();return{gift:g};},
-marketList(d){const g=GIFT_MAP[d.gift],p=Math.floor(d.price);if(!g||!(State.user.inv[d.gift]>0))return{error:'Нет подарка'};if(!(p>=1&&p<=10000000))return{error:'Неверная цена'};State.user.inv[d.gift]--;State.market.push({id:State.seq++,seller:State.user.id||'me',seller_name:State.user.username,gift:d.gift,price:p,currency:g.r==='common'?'fc':'stars',status:0});persist();return{ok:true};},
-marketCancel(d){const l=State.market.find(x=>x.id===d.id&&x.status===0);if(!l||String(l.seller)!==String(State.user.id||'me'))return{error:'Лот не найден'};l.status=2;State.user.inv[l.gift]=(State.user.inv[l.gift]||0)+1;persist();return{ok:true};},
+caseOpen(){if(State.user.cases<1)return{error:'Нет кейсов'};State.user.cases--;const g=randGift('common');giveGift(State.user,g);persist();return{gift:g};},
+marketList(d){const g=GIFT_MAP[d.gift],p=Math.floor(d.price);if(!g||!(State.user.inv[d.gift]>0))return{error:'Нет подарка'};if(!(p>=1&&p<=10000000))return{error:'Неверная цена'};State.user.inv[d.gift]--;if(upg.src===d.gift&&!owns(d.gift))upg.src=null;State.market.push({id:State.seq++,seller:State.user.id||'me',seller_name:State.user.username,gift:d.gift,price:p,currency:g.r==='common'?'fc':'stars',status:0});persist();return{ok:true};},
+marketCancel(d){const l=State.market.find(x=>x.id===d.id&&x.status===0);if(!l||String(l.seller)!==String(State.user.id||'me'))return{error:'Лот не найден'};l.status=2;giveGift(State.user,l.gift);persist();return{ok:true};},
 marketBuy(d){const l=State.market.find(x=>x.id===d.id&&x.status===0);if(!l)return{error:'Лот уже продан'};if(String(l.seller)===String(State.user.id||'me'))return{error:'Это твой лот — сними его'};
-if(l.currency==='fc'){if(!this.pay(State.user,l.price))return{error:'Недостаточно FC'};l.status=1;State.user.feeFc+=l.price-payoutOf(l.price);State.user.inv[l.gift]=(State.user.inv[l.gift]||0)+1;persist();return{ok:true,gift:l.gift};}
-if(State.user.stars>=l.price){State.user.stars-=l.price;State.user.feeStars+=l.price-payoutOf(l.price);l.status=1;State.user.inv[l.gift]=(State.user.inv[l.gift]||0)+1;persist();return{ok:true,gift:l.gift};}
+if(l.currency==='fc'){if(!this.pay(State.user,l.price))return{error:'Недостаточно FC'};l.status=1;State.user.feeFc+=l.price-payoutOf(l.price);giveGift(State.user,l.gift);persist();return{ok:true,gift:l.gift};}
+if(State.user.stars>=l.price){State.user.stars-=l.price;State.user.feeStars+=l.price-payoutOf(l.price);l.status=1;giveGift(State.user,l.gift);persist();return{ok:true,gift:l.gift};}
 const pid='d'+Date.now();State.pending[pid]={paid:false,type:'buy',lid:l.id,use:State.user.stars,need:l.price-State.user.stars};return{demo:true,pendId:pid,need:l.price-State.user.stars};},
-upgStart(d){const g=GIFT_MAP[d.gift];if(!g||!(State.user.inv[d.gift]>0))return{error:'Нет подарка'};if(R_ORDER.indexOf(d.target)<=R_ORDER.indexOf(g.r))return{error:'Цель должна быть выше'};
+upgStart(d){const g=GIFT_MAP[d.gift];if(!g||!(State.user.inv[d.gift]>0))return{error:'Подарок недоступен — возможно, он на рынке'};if(R_ORDER.indexOf(d.target)<=R_ORDER.indexOf(g.r))return{error:'Цель должна быть выше'};
 if(d.tariff==='fc'){if(!this.pay(State.user,UPG_FC))return{error:'Недостаточно FC'};return this.upgExec(d);}
 if(State.user.stars>=UPG_STARS){State.user.stars-=UPG_STARS;return this.upgExec(d);}
 const pid='d'+Date.now();State.pending[pid]={paid:false,type:'upg',params:d,use:State.user.stars,need:UPG_STARS-State.user.stars};return{demo:true,pendId:pid,need:UPG_STARS-State.user.stars};},
-upgExec(d){const g=GIFT_MAP[d.gift];State.user.inv[d.gift]--;const ch=upgChance(g.r,d.target,d.tariff),ok=isGod()||rnd()<ch,deg=ch*360,angle=ok?rnd()*deg:deg+rnd()*(360-deg);let gift=null;if(ok){gift=randGift(d.target);State.user.inv[gift]=(State.user.inv[gift]||0)+1;}persist();return{ok,chance:ch,angle,gift};},
+upgExec(d){const g=GIFT_MAP[d.gift];State.user.inv[d.gift]--;const ch=upgChance(g.r,d.target,d.tariff),ok=isGod()||rnd()<ch,deg=ch*360,angle=ok?rnd()*deg:deg+rnd()*(360-deg);let gift=null;if(ok){gift=randGift(d.target);giveGift(State.user,gift);}persist();return{ok,chance:ch,angle,gift};},
 pendCheck(d){const p=State.pending[d.pendId];if(!p)return{error:'Платёж не найден'};if(!p.paid)return{wait:true};if(p.done)return p.result;let res;
-if(p.type==='buy'){const l=State.market.find(x=>x.id===p.lid&&x.status===0);if(!l){State.user.stars+=p.need;res={error:'Лот уже продан — звёзды возвращены'};}else{State.user.stars-=p.use;State.user.feeStars+=l.price-payoutOf(l.price);l.status=1;State.user.inv[l.gift]=(State.user.inv[l.gift]||0)+1;res={ok:true,gift:l.gift};}}
+if(p.type==='buy'){const l=State.market.find(x=>x.id===p.lid&&x.status===0);if(!l){State.user.stars+=p.need;res={error:'Лот уже продан — звёзды возвращены'};}else{State.user.stars-=p.use;State.user.feeStars+=l.price-payoutOf(l.price);l.status=1;giveGift(State.user,l.gift);res={ok:true,gift:l.gift};}}
 else{if(!(State.user.inv[p.params.gift]>0)){State.user.stars+=p.need;res={error:'Подарок недоступен — звёзды возвращены'};}else{State.user.stars-=p.use;res=this.upgExec(p.params);}}
 p.done=true;p.result=res;persist();return res;},
-adminGift(d){if(!isGod())return{error:'Включи режим бога'};if(d.gift==='case')State.user.cases++;else if(GIFT_MAP[d.gift])State.user.inv[d.gift]=(State.user.inv[d.gift]||0)+1;else return{error:'Неизвестный подарок'};persist();return{ok:true};},
+adminGift(d){if(!isGod())return{error:'Включи режим бога'};if(d.gift==='case')State.user.cases++;else if(GIFT_MAP[d.gift])giveGift(State.user,d.gift);else return{error:'Неизвестный подарок'};persist();return{ok:true};},
 adminMode(d){if(State.user.id!==ADMIN_ID)return{error:'Нет доступа'};State.user.adminMode=!!d.on;persist();return{ok:true,on:State.user.adminMode};},
 minesStart(d){if(!this.pay(State.user,d.bet))return{error:'Недостаточно FC'};const pos=[...Array(25).keys()].sort(()=>rnd()-.5);State.rounds.mines={bet:d.bet,m:d.mines,board:{mines:pos.slice(0,d.mines),caseIdx:pos[d.mines],coins:pos.slice(d.mines+1,d.mines+4)},opened:[]};persist();return{ok:true};},
 minesOpen(d){const r=State.rounds.mines;if(!r)return{error:'Нет игры'};if(r.opened.includes(d.idx))return{error:'Уже открыто'};r.opened.push(d.idx);
@@ -453,8 +484,25 @@ greedStart(d){if(!this.pay(State.user,d.bet))return{error:'Недостаточ�
 greedClick(){const r=State.rounds.greed;if(!r)return{error:'Нет игры'};r.clicks++;if(rnd()<1-Math.pow(.92,r.clicks)){delete State.rounds.greed;State.user.gamesPlayed++;persist();return{burned:true};}r.mult*=2;persist();return{burned:false,mult:r.mult};},
 greedTake(){const r=State.rounds.greed;if(!r)return{error:'Нет игры'};const profit=r.bet*r.mult;State.user.balance+=profit;State.user.gamesPlayed++;State.user.wins++;delete State.rounds.greed;persist();return{profit};}
 };
-const Backend={async call(route,data={}){if(!State.online){const f=Local[route];return f?f.call(Local,data):{error:'unknown route'};}
-try{const r=await fetch(CONFIG.API_URL+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route,data,initData:State.tg.initData})});return await r.json();}catch(e){return{error:'Сервер недоступен'};}}};
+
+/* ==== BACKEND + АВТО-ОБНОВЛЕНИЕ СОСТОЯНИЯ ==== */
+const MUT_ROUTES=new Set(['daily','promo','caseBuy','caseOpen','marketList','marketCancel','marketBuy','upgStart','pendCheck','adminGift','adminMode','minesStart','minesOpen','minesTake','glassStart','glassStep','glassTake','greedStart','greedClick','greedTake']);
+let _pull=null;
+function pullState(){
+if(_pull)return _pull;
+_pull=(async()=>{try{
+const r=await Backend.raw('sync');
+if(r&&!r.error){State.user={...State.user,...r.user};if(!State.user.seen)State.user.seen={};State.market=r.market||[];updateUI();renderInventory();renderIndex();renderAdminGrid();renderMarket();renderUpgrade();persist();}
+}catch(e){}finally{_pull=null;}})();
+return _pull;
+}
+const Backend={
+async raw(route,data={}){
+if(!State.online){const f=Local[route];return f?f.call(Local,data):{error:'unknown route'};}
+try{const r=await fetch(CONFIG.API_URL+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route,data,initData:State.tg.initData})});return await r.json();}catch(e){return{error:'Сервер недоступен'};}
+},
+async call(route,data={}){const r=await this.raw(route,data);if(MUT_ROUTES.has(route)&&r&&!r.error&&!r.wait)await pullState();return r;}
+};
 
 /* ================= UI ================= */
 function showToast(msg,type='info'){const c=$('toast-container'),t=document.createElement('div');t.className='toast';let i='ℹ️';if(type==='success'||type==='money')i='✅';if(type==='error')i='❌';t.innerHTML=`<span>${i}</span> <span>${esc(msg)}</span>`;c.appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transform='translateY(-20px)';t.style.transition='all .3s';setTimeout(()=>t.remove(),300);},3000);}
@@ -472,31 +520,45 @@ $('admin-card').style.display=u.admin?'block':'none';$('admin-switch').classList
 $('admin-fee').textContent=fmt(u.feeStars);$('admin-fee-fc').textContent=fmt(u.feeFc);}
 function switchView(id){AudioEngine.play('click');document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(id).classList.add('active');
 document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));const n=document.querySelector(`.nav-item[data-target="${id}"]`);if(n)n.classList.add('active');
-if(id==='view-market')refreshMarket();if(id==='view-upgrade')renderUpgrade();if(id==='view-profile'){renderInventory();renderAdminGrid();}document.querySelector('main').scrollTop=0;}
+if(id==='view-market')refreshMarket();if(id==='view-upgrade')renderUpgrade();if(id==='view-profile'){renderInventory();renderIndex();renderAdminGrid();}document.querySelector('main').scrollTop=0;}
 function createFallingFood(){const bg=$('food-bg'),f=['🍔','🍟','🌭','🍕','🍩','🍪','🍎','🍇','🍉','🍓','🥑','🥐'];for(let i=0;i<20;i++){const it=document.createElement('div');it.className='falling-item';it.textContent=f[Math.floor(Math.random()*f.length)];it.style.left=Math.random()*100+'%';it.style.animationDuration=(Math.random()*10+10)+'s';it.style.animationDelay=(Math.random()*20)+'s';it.style.fontSize=(Math.random()*16+16)+'px';bg.appendChild(it);}}
-async function doSync(){const r=await Backend.call('sync');if(r.error)return showToast(r.error,'error');State.user={...State.user,...r.user};State.market=r.market||[];updateUI();renderInventory();renderAdminGrid();renderMarket();persist();}
+async function doSync(){const r=await Backend.call('sync');if(r.error)return showToast(r.error,'error');State.user={...State.user,...r.user};if(!State.user.seen)State.user.seen={};State.market=r.market||[];updateUI();renderInventory();renderIndex();renderAdminGrid();renderMarket();renderUpgrade();persist();}
 async function refreshMarket(){const r=await Backend.call('market');if(!r.error){State.market=r.market||[];renderMarket();}}
 const GAMES=[{id:'mines',name:'Мины',tag:'HOT',tagClass:'hot',icon:'💣',desc:'Поле 5×5. Больше мин — больше множитель. Внутри монеты и кейс!'},
 {id:'glass',name:'Стекляшки',tag:'NEW',tagClass:'new',icon:'🧊',desc:'Бесконечный мост. +1/5 ставки за плиту, забирай когда хочешь'},
 {id:'greed',name:'Жадность',tag:'NEW',tagClass:'new',icon:'🫧',desc:'Удваивай ставку, но успей забрать!'}];
 function renderGamesList(){const l=$('games-list');l.innerHTML='';GAMES.forEach(g=>{const c=document.createElement('div');c.className='glass-card game-card';c.dataset.gameId=g.id;c.innerHTML=`<div class="game-row"><div class="game-icon">${g.icon}</div><div class="game-details"><div class="game-title">${g.name} <span class="tag ${g.tagClass}">${g.tag}</span></div><div class="game-desc">${g.desc}</div><div style="font-size:11px;color:var(--gold);margin-top:6px;font-weight:600;">Ставка: любая</div></div><div class="play-arrow">›</div></div>`;l.appendChild(c);});}
-function giftCardHtml(g,extra=''){const c=RARITIES[g.r].color;return `<div class="gift-card" style="--rc:${c};box-shadow:0 4px 20px ${c}22, inset 0 1px 0 var(--glass-highlight);"><div class="rarity-stripe"></div><div class="gift-svg">${g.svg}</div><div class="gift-name">${g.n}</div><span class="gift-rarity" style="color:${c};background:${c}22;border:1px solid ${c}55;">${RARITIES[g.r].name}</span>${extra}</div>`;}
-function renderMarket(){$('market-case-icon').innerHTML=CASE_SVG;const grid=$('market-grid'),list=State.market.filter(l=>l.status===0);
-if(!list.length){grid.innerHTML='<p class="hint" style="grid-column:1/-1;text-align:center;padding:20px;">Пока пусто — выставь подарок из инвентаря</p>';return;}
+function giftCardHtml(g,extra=''){const c=RARITIES[g.r].color;return `<div class="gift-card" style="--rc:${c};box-shadow:0 4px 20px ${c}22, inset 0 1px 0 var(--glass-highlight);"><div class="rarity-stripe"></div><div class="gift-svg">${svgOf(g)}</div><div class="gift-name">${g.n}</div><span class="gift-rarity" style="color:${c};background:${c}22;border:1px solid ${c}55;">${RARITIES[g.r].name}</span>${extra}</div>`;}
+function renderMarket(){$('market-case-icon').innerHTML=caseSvg();const grid=$('market-grid'),list=State.market.filter(l=>l.status===0);
+if(!list.length){grid.innerHTML='<p class="hint" style="grid-column:1/-1;text-align:center;padding:20px;">Пока пусто — выставь подарок кнопкой выше</p>';return;}
 grid.innerHTML=list.map(l=>{const g=GIFT_MAP[l.gift];if(!g)return'';const mine=String(l.seller)===String(State.user.id||'me');const price=l.currency==='fc'?`${fmt(l.price)} FC`:`✨ ${fmt(l.price)}`;const btn=mine?`<button class="mini-btn" data-act="market-cancel" data-id="${l.id}">Снять</button>`:`<button class="mini-btn green" data-act="market-buy" data-id="${l.id}">Купить</button>`;return giftCardHtml(g,`<div class="gift-price">${price}</div><div class="gift-seller">${mine?'Твой лот':esc(l.seller_name)}</div><div class="btn-row">${btn}</div>`);}).join('');}
-function openListModal(id){const g=GIFT_MAP[id],isC=g.r==='common',cur=isC?'FC':'✨';
-modal(`<h3>Выставить на рынок</h3>${giftCardHtml(g)}<p class="hint" style="text-align:center;margin:10px 0;">Валюта: <b style="color:var(--gold)">${cur}</b> · продавец получает 95%, комиссия сервиса 5%</p><input type="number" id="list-price" min="1" placeholder="Цена (${cur})" style="margin-bottom:8px;"><p class="hint" style="text-align:center;margin-bottom:12px;">Ты получишь: <b style="color:var(--success)"><span id="list-payout">0</span> ${cur}</b></p><button class="action-btn" data-act="do-list" data-gift="${id}">Выставить 🛒</button><button class="action-btn secondary-btn" data-act="close-modal">Отмена</button>`);
+function sellPickModal(){const e=Object.entries(State.user.inv||{}).filter(([id,n])=>n>0&&GIFT_MAP[id]);
+modal(`<h3>Что продаём?</h3>${e.length?`<div class="gift-grid">${e.map(([id,n])=>`<div data-act="sell-pick-item" data-gift="${id}" style="cursor:pointer;">${giftCardHtml(GIFT_MAP[id],`<span class="count-badge">×${n}</span>`)}</div>`).join('')}</div>`:'<p class="hint" style="text-align:center;">Нет подарков для продажи — открой кейс</p>'}<button class="action-btn secondary-btn" data-act="close-modal">Закрыть</button>`);}
+function openListModal(id){const g=GIFT_MAP[id];if(!g||!owns(id))return showToast('Подарка нет в инвентаре','error');const isC=g.r==='common',cur=isC?'FC':'✨';
+modal(`<h3>Выставить на рынок</h3>${giftCardHtml(g)}<p class="hint" style="text-align:center;margin:10px 0;">Валюта: <b style="color:var(--gold)">${cur}</b> · продавец получает 95%, комиссия сервиса 5%<br>Подарок уйдёт из инвентаря только после выставления</p><input type="number" id="list-price" min="1" placeholder="Цена (${cur})" style="margin-bottom:8px;"><p class="hint" style="text-align:center;margin-bottom:12px;">Ты получишь: <b style="color:var(--success)"><span id="list-payout">0</span> ${cur}</b></p><button class="action-btn" data-act="do-list" data-gift="${id}">Выставить 🛒</button><button class="action-btn secondary-btn" data-act="close-modal">Отмена</button>`);
 const inp=$('list-price');inp.addEventListener('input',()=>{$('list-payout').textContent=fmt(payoutOf(parseInt(inp.value)||0));});}
 function renderInventory(){const u=State.user;
-$('inv-cases').innerHTML=u.cases>0?`<div class="gift-card" style="--rc:#8a8a9e;margin-bottom:12px;"><div class="rarity-stripe"></div><span class="count-badge">×${u.cases}</span><div class="gift-svg">${CASE_SVG}</div><div class="gift-name">Кейс Обычный</div><span class="gift-rarity" style="color:#8a8a9e;background:#8a8a9e22;border:1px solid #8a8a9e55;">ОБЫЧНЫЙ</span><div class="btn-row"><button class="mini-btn gold" data-act="inv-open-case">Открыть 🎰</button></div></div>`:'';
+$('inv-cases').innerHTML=u.cases>0?`<div class="gift-card" style="--rc:#8a8a9e;margin-bottom:12px;"><div class="rarity-stripe"></div><span class="count-badge">×${u.cases}</span><div class="gift-svg">${caseSvg()}</div><div class="gift-name">Кейс Обычный</div><span class="gift-rarity" style="color:#8a8a9e;background:#8a8a9e22;border:1px solid #8a8a9e55;">ОБЫЧНЫЙ</span><div class="btn-row"><button class="mini-btn gold" data-act="inv-open-case">Открыть 🎰</button></div></div>`:'';
 const e=Object.entries(u.inv||{}).filter(([id,n])=>n>0&&GIFT_MAP[id]);
 $('inv-gifts').innerHTML=e.length?e.map(([id,n])=>giftCardHtml(GIFT_MAP[id],`${n>1?`<span class="count-badge">×${n}</span>`:''}<div class="btn-row"><button class="mini-btn gold" data-act="inv-list" data-gift="${id}">Рынок</button><button class="mini-btn purple" data-act="inv-upg" data-gift="${id}">Апгрейд</button></div>`)).join(''):(u.cases>0?'':'<p class="hint" style="grid-column:1/-1;text-align:center;">Пусто — купи кейс на рынке</p>');}
-function renderAdminGrid(){if(!State.user.admin)return;$('admin-grid').innerHTML=`<div class="admin-item" data-act="admin-gift" data-gift="case">${CASE_SVG}</div>`+GIFTS.map(g=>`<div class="admin-item" data-act="admin-gift" data-gift="${g.id}"><div class="rarity-stripe" style="--rc:${RARITIES[g.r].color};height:3px;"></div>${g.svg}</div>`).join('');}
+function renderIndex(){const u=State.user,seen=u.seen||{};
+const known=g=>!!seen[g.id]||(u.inv[g.id]||0)>0;
+const discovered=GIFTS.filter(known).length;
+$('idx-count').textContent=discovered;
+$('idx-bar').style.width=(discovered/GIFTS.length*100)+'%';
+$('idx-legend').innerHTML=R_ORDER.map(r=>{const all=GIFTS.filter(g=>g.r===r),got=all.filter(known).length,c=RARITIES[r].color;return `<span class="idx-chip" style="color:${c};border-color:${c}55;background:${c}18;">${RARITIES[r].name} ${got}/${all.length}</span>`;}).join('');
+$('idx-grid').innerHTML=GIFTS.map(g=>{const own=(u.inv[g.id]||0)>0,was=!!seen[g.id],c=RARITIES[g.r].color,cls=own?'own':was?'was':'new';
+return `<div class="idx-cell ${cls}" data-act="idx-info" data-gift="${g.id}" style="--rc:${c}"><div class="rarity-stripe" style="height:3px"></div>${own?`<span class="idx-n">×${u.inv[g.id]}</span>`:''}<div class="idx-svg">${svgOf(g)}</div>${!own?`<span class="idx-lock">${was?'был':'🔒'}</span>`:''}</div>`;}).join('');}
+function idxInfo(id){const g=GIFT_MAP[id],u=State.user,own=(u.inv[id]||0)>0,was=!!(u.seen||{})[id];
+const st=own?`<b style="color:var(--success)">Есть в инвентаре ×${u.inv[id]}</b>`:was?'<b style="color:var(--gold)">Был у тебя раньше</b>':'<b style="color:var(--text-muted)">Ещё не выпадал</b>';
+const how=g.r==='common'?'Источник: Кейс Обычный или рынок игроков.':'Источник: апгрейд с более низкой редкости или рынок игроков.';
+modal(`<h3>Индекс подарка</h3>${giftCardHtml(g)}<p class="hint" style="text-align:center;margin:12px 0;">${st}</p><p class="hint" style="text-align:center;">Ценность для апгрейда: <b style="color:var(--gold)">${fmt(RARITIES[g.r].value)} FC</b><br>${how}</p>${own?`<div class="btn-row" style="margin-top:14px;"><button class="mini-btn gold" data-act="inv-list" data-gift="${id}">Продать</button><button class="mini-btn purple" data-act="inv-upg" data-gift="${id}">Апгрейд</button></div>`:''}<button class="action-btn secondary-btn" data-act="close-modal">Закрыть</button>`);}
+function renderAdminGrid(){if(!State.user.admin)return;$('admin-grid').innerHTML=`<div class="admin-item" data-act="admin-gift" data-gift="case">${caseSvg()}</div>`+GIFTS.map(g=>`<div class="admin-item" data-act="admin-gift" data-gift="${g.id}"><div class="rarity-stripe" style="--rc:${RARITIES[g.r].color};height:3px;"></div>${svgOf(g)}</div>`).join('');}
 
 /* ---- CASE ---- */
-async function openCase(){const r=await Backend.call('caseOpen');if(r.error)return showToast(r.error,'error');updateUI();renderInventory();
+async function openCase(){const r=await Backend.call('caseOpen');if(r.error)return showToast(r.error,'error');
 const w=GIFT_MAP[r.gift],items=[];for(let i=0;i<40;i++)items.push(i===32?w:COMMONS[Math.floor(rnd()*COMMONS.length)]);
-const m=modal(`<h3>📦 Кейс Обычный</h3><div class="reel-wrap"><div class="reel-pointer"></div><div class="reel" id="case-reel">${items.map(it=>`<div class="reel-item" style="--rc:${RARITIES[it.r].color}"><div class="rarity-stripe"></div>${it.svg}</div>`).join('')}</div></div><div id="case-result" style="text-align:center;"></div>`,true);
+const m=modal(`<h3>📦 Кейс Обычный</h3><div class="reel-wrap"><div class="reel-pointer"></div><div class="reel" id="case-reel">${items.map(it=>`<div class="reel-item" style="--rc:${RARITIES[it.r].color}"><div class="rarity-stripe"></div>${svgOf(it)}</div>`).join('')}</div></div><div id="case-result" style="text-align:center;"></div>`,true);
 const reel=m.querySelector('#case-reel'),wrap=m.querySelector('.reel-wrap'),stride=106,finalX=32*stride+48-wrap.clientWidth/2+(rnd()*40-20);
 AudioEngine.play('spin');
 requestAnimationFrame(()=>requestAnimationFrame(()=>{reel.style.transition='transform 5.6s cubic-bezier(.08,.7,.1,1)';reel.style.transform=`translateX(${-finalX}px)`;}));
@@ -504,7 +566,7 @@ let last=-1;const t0=Date.now();
 (function tick(){const st=getComputedStyle(reel).transform,x=st==='none'?0:parseFloat(st.split(',')[4]||0),idx=Math.floor((-x+wrap.clientWidth/2)/stride);if(idx!==last){last=idx;AudioEngine.play('tick');}if(Date.now()-t0<5600)requestAnimationFrame(tick);})();
 setTimeout(()=>{reel.children[32].classList.add('won');FX.triggerWin();AudioEngine.play('win');const c=RARITIES[w.r].color;
 m.querySelector('#case-result').innerHTML=`<div class="gift-name" style="font-size:16px;">${w.n}</div><span class="gift-rarity" style="color:${c};background:${c}22;border:1px solid ${c}55;">${RARITIES[w.r].name}</span><button class="action-btn" data-act="close-modal" style="margin-top:14px;">Забрать 🎉</button>`;
-showToast(`Выпал подарок: ${w.n}!`,'money');persist();},5800);}
+showToast(`Выпал подарок: ${w.n}!`,'money');renderInventory();renderIndex();persist();},5800);}
 
 /* ---- UPGRADER ---- */
 function drawUpgRing(rot,chance){const c=$('upg-canvas');if(!c)return;const ctx=c.getContext('2d'),W=c.width,cx=W/2,r=W/2-28;ctx.clearRect(0,0,W,W);
@@ -512,8 +574,8 @@ ctx.save();ctx.translate(cx,cx);ctx.rotate(rot*Math.PI/180);const seg=chance*2*M
 ctx.beginPath();ctx.arc(0,0,r,-Math.PI/2+seg,-Math.PI/2+2*Math.PI);ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=26;ctx.stroke();
 if(seg>.001){ctx.beginPath();ctx.arc(0,0,r,-Math.PI/2,-Math.PI/2+seg);ctx.strokeStyle='#00e676';ctx.shadowColor='rgba(0,230,118,.6)';ctx.shadowBlur=16;ctx.lineWidth=26;ctx.stroke();}ctx.restore();}
 function renderUpgrade(){const s=$('upg-src'),t=$('upg-target');
-if(upg.src&&GIFT_MAP[upg.src]){const g=GIFT_MAP[upg.src];s.className='upg-slot filled';s.style.setProperty('--rc',RARITIES[g.r].color);s.innerHTML=`<div class="gift-svg">${g.svg}</div><div class="gift-name">${g.n}</div>`;}
-else{s.className='upg-slot';s.innerHTML='<div class="upg-slot-ph">＋</div><div class="upg-slot-label">Твой подарок</div>';}
+if(upg.src&&GIFT_MAP[upg.src]&&(owns(upg.src)||upg.busy)){const g=GIFT_MAP[upg.src];s.className='upg-slot filled';s.style.setProperty('--rc',RARITIES[g.r].color);s.innerHTML=`<div class="gift-svg">${svgOf(g)}</div><div class="gift-name">${g.n}</div>`;}
+else{if(!upg.busy)upg.src=null;s.className='upg-slot';s.innerHTML='<div class="upg-slot-ph">＋</div><div class="upg-slot-label">Твой подарок</div>';}
 if(upg.target){const R=RARITIES[upg.target];t.className='upg-slot filled';t.style.setProperty('--rc',R.color);t.innerHTML=`<div class="upg-slot-ph" style="color:${R.color};text-shadow:0 0 15px ${R.color};">◆</div><div class="gift-name" style="color:${R.color};">${R.name}</div>`;}
 else{t.className='upg-slot';t.innerHTML='<div class="upg-slot-ph">＋</div><div class="upg-slot-label">Цель</div>';}
 const ready=upg.src&&upg.target&&GIFT_MAP[upg.src],ch=ready?upgChance(GIFT_MAP[upg.src].r,upg.target,upg.tariff):0;
@@ -529,10 +591,11 @@ function spinUpg(res){upg.busy=true;renderUpgrade();AudioEngine.play('spin');
 const start=upg.rot,target=start+1440+((((360-res.angle)-(start%360))%360+360)%360),t0=Date.now(),dur=3200;
 (function anim(){const p=Math.min((Date.now()-t0)/dur,1),e=1-Math.pow(1-p,3);upg.rot=start+(target-start)*e;drawUpgRing(upg.rot,res.chance);if(rnd()<.15)AudioEngine.play('tick');
 if(p<1)requestAnimationFrame(anim);else{upg.busy=false;
-if(res.ok){FX.triggerWin();AudioEngine.play('win');const g=GIFT_MAP[res.gift];showToast(`Апгрейд успешен! ${g.n}`,'money');const t=$('upg-target');t.className='upg-slot filled';t.style.setProperty('--rc',RARITIES[g.r].color);t.innerHTML=`<div class="gift-svg">${g.svg}</div><div class="gift-name">${g.n}</div>`;}
+if(res.ok){FX.triggerWin();AudioEngine.play('win');const g=GIFT_MAP[res.gift];showToast(`Апгрейд успешен! ${g.n}`,'money');const t=$('upg-target');t.className='upg-slot filled';t.style.setProperty('--rc',RARITIES[g.r].color);t.innerHTML=`<div class="gift-svg">${svgOf(g)}</div><div class="gift-name">${g.n}</div>`;}
 else{FX.triggerLose();AudioEngine.play('lose');showToast('Неудача — подарок сгорел 🔥','error');const s=$('upg-src');s.className='upg-slot';s.innerHTML='<div class="upg-slot-ph">🔥</div><div class="upg-slot-label">Сгорел</div>';}
-upg.src=null;doSync().then(()=>{renderInventory();setTimeout(renderUpgrade,1400);});}})();}
+upg.src=null;renderInventory();renderIndex();setTimeout(renderUpgrade,1400);}})();}
 async function doUpgrade(){if(upg.busy)return;if(!upg.src||!upg.target)return showToast('Выбери подарок и цель','error');
+if(!owns(upg.src)){upg.src=null;renderUpgrade();return showToast('Подарок выставлен на рынок — апгрейд недоступен','error');}
 const r=await Backend.call('upgStart',{gift:upg.src,target:upg.target,tariff:upg.tariff});if(r.error)return showToast(r.error,'error');
 if(r.link)return payStars(r.link,r.pendId,res=>{if(res&&res.angle!==undefined)spinUpg(res);else if(res&&res.error)showToast(res.error,'error');updateUI();});
 if(r.demo){showToast(`Демо-оплата ${r.need} ⭐...`,'info');setTimeout(async()=>{State.pending[r.pendId].paid=true;const res=await Backend.call('pendCheck',{pendId:r.pendId});if(res.angle!==undefined)spinUpg(res);updateUI();},2000);return;}
@@ -564,13 +627,13 @@ async function minesStart(){const bet=getBet();if(bet===null)return;const r=awai
 minesUI.active=true;minesUI.opened=[];minesUI.bet=bet;minesUI.mines=minesUI.count;minesUI.mult=1;AudioEngine.play('spin');updateUI();renderMinesBoard();}
 async function minesOpen(i){if(!minesUI.active||minesUI.opened.includes(i))return;const r=await Backend.call('minesOpen',{idx:i});if(r.error)return showToast(r.error,'error');
 minesUI.opened.push(i);AudioEngine.play('pop');
-if(r.type==='mine'){setMineCell(i,'mine');minesUI.active=false;revealMines(r.board,minesUI.opened);gameMsg(`-${fmt(minesUI.bet)} FC`,'lose');showToast(`Мина! -${fmt(minesUI.bet)} FC`,'error');FX.triggerLose();AudioEngine.play('lose');minesControlsStart();doSync();return;}
+if(r.type==='mine'){setMineCell(i,'mine');minesUI.active=false;revealMines(r.board,minesUI.opened);gameMsg(`-${fmt(minesUI.bet)} FC`,'lose');showToast(`Мина! -${fmt(minesUI.bet)} FC`,'error');FX.triggerLose();AudioEngine.play('lose');minesControlsStart();return;}
 setMineCell(i,r.type);minesUI.mult=r.mult;$('mines-mult').textContent='x'+r.mult.toFixed(2);$('mines-take').textContent=fmt(r.take)+' FC';$('btn-mines-take').textContent=`Забрать ${fmt(r.take)} FC 💰`;
 if(r.type==='coin'){showToast(`Монетки! +${fmt(r.coins)} FC 🪙`,'money');AudioEngine.play('win');}
 if(r.type==='case'){showToast('Кейс Обычный добавлен в инвентарь 📦','money');FX.triggerWin();AudioEngine.play('win');}
 if(minesUI.opened.length>=25-minesUI.mines)showToast('Все ячейки открыты — забирай максимум!','success');updateUI();}
 async function minesTake(){if(!minesUI.active)return;const r=await Backend.call('minesTake');if(r.error)return showToast(r.error,'error');
-minesUI.active=false;revealMines(r.board,minesUI.opened);gameMsg(`+${fmt(r.profit)} FC`,'win');showToast(`Забрал ${fmt(r.profit)} FC!`,'money');FX.triggerWin();AudioEngine.play('win');minesControlsStart();doSync();}
+minesUI.active=false;revealMines(r.board,minesUI.opened);gameMsg(`+${fmt(r.profit)} FC`,'win');showToast(`Забрал ${fmt(r.profit)} FC!`,'money');FX.triggerWin();AudioEngine.play('win');minesControlsStart();}
 function renderBridge(){const rows=[];glassUI.history.slice(-4).forEach(h=>rows.push(`<div class="bridge-row past"><div class="glass-tile ${h.side==='l'?'safe':''}">${h.side==='l'?'✓':''}</div><div class="glass-tile ${h.side==='r'?'safe':''}">${h.side==='r'?'✓':''}</div></div>`));
 rows.push(`<div class="bridge-row" id="bridge-current"><div class="glass-tile" data-act="glass-step" data-side="l">🧊</div><div class="glass-tile" data-act="glass-step" data-side="r">🧊</div></div>`);
 $('game-stage-area').innerHTML=`<div class="greed-info">Шаг: <span style="color:var(--gold)">${glassUI.step}</span> · Банк: <span style="color:var(--gold)">${fmt(glassUI.pot)} FC</span> · риск 50/50</div><div style="width:100%;">${rows.join('')}</div><div id="game-result-msg" class="result-text"></div>`;
@@ -581,10 +644,10 @@ glassUI.active=true;glassUI.history=[];glassUI.bet=bet;glassUI.pot=bet;glassUI.s
 async function glassStep(side){if(!glassUI.active)return;const r=await Backend.call('glassStep',{side});if(r.error)return showToast(r.error,'error');
 if(r.ok){AudioEngine.play('pop');glassUI.history.push({side});glassUI.pot=r.pot;glassUI.step=r.step;renderBridge();showToast(`Плита крепкая! +${fmt(glassUI.bet/5)} FC в банк`,'success');}
 else{glassUI.active=false;const cur=$('bridge-current');cur.querySelectorAll('.glass-tile').forEach(t=>{t.classList.add('lock');if(t.dataset.side===side){t.classList.add('broken');t.textContent='💥';}else{t.classList.add('safe');t.textContent='✓';}});
-gameMsg(`-${fmt(glassUI.bet)} FC`,'lose');showToast('Стекло разбилось!','error');FX.triggerLose();AudioEngine.play('lose');glassControlsStart();doSync();}}
+gameMsg(`-${fmt(glassUI.bet)} FC`,'lose');showToast('Стекло разбилось!','error');FX.triggerLose();AudioEngine.play('lose');glassControlsStart();}}
 async function glassTake(){if(!glassUI.active)return;const r=await Backend.call('glassTake');if(r.error)return showToast(r.error,'error');glassUI.active=false;
 if(glassUI.step>0){gameMsg(`+${fmt(r.profit)} FC`,'win');showToast(`Забрал ${fmt(r.profit)} FC!`,'money');FX.triggerWin();AudioEngine.play('win');}else showToast('Ставка возвращена','info');
-glassControlsStart();doSync();}
+glassControlsStart();}
 async function startGreed(){const bet=getBet();if(bet===null)return;const r=await Backend.call('greedStart',{bet});if(r.error)return showToast(r.error,'error');updateUI();
 $('game-stage-area').innerHTML=`<div class="greed-info">Текущая ставка: <span style="color:var(--gold)">${bet} FC</span></div><div class="greed-multiplier" id="greed-mult">x1</div><div class="greed-circle pulse" id="greed-btn" data-act="greed-click">ЖМИ!</div><div id="game-result-msg" class="result-text"></div>`;
 $('game-controls-area').innerHTML=`<button class="action-btn" data-act="greed-take" id="btn-greed-take">ЗАБРАТЬ 💰</button>`;
@@ -592,12 +655,12 @@ window._greed={alive:true,bet,mult:1,clicks:0};}
 async function greedClick(){const g=window._greed;if(!g||!g.alive)return;const r=await Backend.call('greedClick');if(r.error)return showToast(r.error,'error');g.clicks++;
 if(r.burned){g.alive=false;AudioEngine.play('lose');const c=$('greed-btn');if(c){c.textContent='СГОРЕЛО! 🔥';c.style.background='radial-gradient(circle, var(--danger) 0%, #4a0000 100%)';c.classList.remove('pulse');c.style.boxShadow='0 0 60px rgba(255,61,113,.8)';}
 gameMsg(`-${g.bet} FC`,'lose');showToast('Ты сгорел от жадности!','error');FX.triggerLose();const t=$('btn-greed-take');if(t)t.disabled=true;
-$('game-controls-area').innerHTML+=`<button class="action-btn secondary-btn" data-act="greed-again">Ещё раз 🫧</button>`;doSync();}
+$('game-controls-area').innerHTML+=`<button class="action-btn secondary-btn" data-act="greed-again">Ещё раз 🫧</button>`;}
 else{g.mult=r.mult;AudioEngine.play('pop');$('greed-mult').textContent='x'+g.mult;const burn=1-Math.pow(.92,g.clicks),d=Math.min(burn*1.5,1),cr=Math.floor(125+130*d),cg=Math.floor(95-95*d),cb=Math.floor(255-142*d),c=$('greed-btn');if(c)c.style.background=`radial-gradient(circle, rgb(${cr},${cg},${cb}) 0%, #2a1a4a 100%)`;}}
 async function greedTake(){const g=window._greed;if(!g||!g.alive)return;const r=await Backend.call('greedTake');if(r.error)return showToast(r.error,'error');g.alive=false;
 const c=$('greed-btn');if(c){c.textContent='ЗАБРАЛ! 💰';c.style.background='radial-gradient(circle, var(--success) 0%, #004a00 100%)';c.classList.remove('pulse');}
 gameMsg(`+${fmt(r.profit)} FC`,'win');const t=$('btn-greed-take');if(t)t.disabled=true;showToast(`Успел забрать ${fmt(r.profit)} FC!`,'money');FX.triggerWin();AudioEngine.play('win');
-$('game-controls-area').innerHTML+=`<button class="action-btn secondary-btn" data-act="greed-again">Ещё раз 🫧</button>`;doSync();}
+$('game-controls-area').innerHTML+=`<button class="action-btn secondary-btn" data-act="greed-again">Ещё раз 🫧</button>`;}
 
 /* ---- LEGAL ---- */
 function openLegal(){const op=CONFIG.OPERATOR||'разработчик foodUP';
@@ -608,7 +671,7 @@ modal(`<h3>ℹ️ Правила и честность</h3>
 <div class="lg-warn"><p>⚠️ Игрокам <b>не выплачиваются</b> деньги, Telegram Stars, TON и любые активы. Если кто-то от имени foodUP обещает «вывод» — это мошенники.</p></div>
 <div class="lg-sec"><h4>✨ Игровые звёзды и FC</h4><p>Это <b>внутренние игровые единицы</b>. Начисляются за игровые действия и продажи на игровом рынке, тратятся только внутри foodUP. Они <b>не являются</b> Telegram Stars, деньгами или криптовалютой, <b>не подлежат выводу и обмену на деньги</b>.</p></div>
 <div class="lg-sec"><h4>🎨 Food-подарки</h4><p>Все food-подарки — <b>рисованные внутриигровые изображения</b>. Это <b>не подарки Telegram</b>, не NFT и не коллекционные предметы. Их нельзя вывести в Telegram или продать за реальные деньги.</p></div>
-<div class="lg-sec"><h4>🛒 Рынок между игроками</h4><p>Сделки происходят <b>внутри игры</b> за игровые единицы: обычные — за FC, остальные — за ✨. Сервис удерживает <b>комиссию 5%</b> игровыми единицами. Расчётов реальными деньгами между игроками нет.</p></div>
+<div class="lg-sec"><h4>🛒 Рынок между игроками</h4><p>Сделки происходят <b>внутри игры</b> за игровые единицы: обычные — за FC, остальные — за ✨. Сервис удерживает <b>комиссию 5%</b> игровыми единицами. Подарок списывается из инвентаря при выставлении и возвращается при снятии лота.</p></div>
 <div class="lg-sec"><h4>💳 Покупки за Telegram Stars</h4><p>Оплата Stars — это <b>покупка цифрового игрового контента</b> (FC). Платёж проводит Telegram, средства получает ${esc(op)}. Это <b>не вклад и не обмен валют</b>; контент не имеет денежной стоимости. Возвраты — через поддержку с учётом правил Telegram.</p></div>
 <div class="lg-sec"><h4>🎲 Случайные исходы</h4><p>Кейсы, апгрейд и игры имеют <b>случайный результат</b>. В обычном кейсе 5 предметов с равной вероятностью; в апгрейде шанс показывается до запуска. <b>Ставка может быть проиграна полностью.</b></p></div>
 <div class="lg-ok"><p>✅ Показанные шансы соответствуют реальным, результат считается честно, скрытых списаний нет.</p></div>
@@ -616,7 +679,7 @@ modal(`<h3>ℹ️ Правила и честность</h3>
 <div class="lg-sec"><h4>🤝 Независимость</h4><p>foodUP — независимый проект, <b>не связан с Telegram</b> и не одобрен им. Товарные знаки принадлежат их владельцам.</p></div>
 <div class="lg-sec"><h4>📮 Связь</h4><p>${sup}</p></div>
 <button class="action-btn" data-act="close-modal">Понятно, это игра 🎮</button>
-<p class="lg-meta">Оператор: ${esc(op)} · Редакция от 25.11.2026<br>Продолжая игру, ты принимаешь эти условия.</p>`);}
+<p class="lg-meta">Оператор: ${esc(op)} · Редакция от 29.11.2026<br>Продолжая игру, ты принимаешь эти условия.</p>`);}
 
 /* ================= EVENTS ================= */
 function setupEvents(){document.addEventListener('click',async e=>{AudioEngine.init();
@@ -629,20 +692,23 @@ const act=e.target.closest('[data-act]');
 if(act){const a=act.dataset.act;AudioEngine.play('click');
 if(a==='sound'){AudioEngine.toggle();return;}
 if(a==='back'){switchView('view-games');return;}
-if(a==='close-modal'){closeModal();return;}
-if(a==='buy-case'){const r=await Backend.call('caseBuy');if(r.error)return showToast(r.error,'error');showToast('Кейс куплен! Открой в Профиле → Инвентарь 📦','success');updateUI();renderInventory();return;}
+if(a==='close-modal'){closeModal();renderInventory();renderIndex();return;}
+if(a==='sell-pick'){sellPickModal();return;}
+if(a==='sell-pick-item'){closeModal();openListModal(act.dataset.gift);return;}
+if(a==='idx-info'){idxInfo(act.dataset.gift);return;}
+if(a==='buy-case'){const r=await Backend.call('caseBuy');if(r.error)return showToast(r.error,'error');showToast('Кейс куплен! Открой в Профиле → Инвентарь 📦','success');return;}
 if(a==='market-refresh'){await refreshMarket();showToast('Витрина обновлена','info');return;}
 if(a==='market-buy'){const r=await Backend.call('marketBuy',{id:parseInt(act.dataset.id)});if(r.error)return showToast(r.error,'error');
 if(r.link)return payStars(r.link,r.pendId,async res=>{if(res&&res.ok){showToast(`Куплен ${GIFT_MAP[res.gift].n}!`,'money');FX.triggerWin();}else if(res&&res.error)showToast(res.error,'error');await doSync();});
-if(r.demo){showToast(`Демо-оплата ${r.need} ⭐...`,'info');setTimeout(async()=>{State.pending[r.pendId].paid=true;const res=await Backend.call('pendCheck',{pendId:r.pendId});if(res.ok){showToast(`Куплен ${GIFT_MAP[res.gift].n}!`,'money');FX.triggerWin();}else if(res.error)showToast(res.error,'error');updateUI();renderMarket();renderInventory();},2000);return;}
-showToast(`Куплен ${GIFT_MAP[r.gift].n}!`,'money');FX.triggerWin();updateUI();renderMarket();renderInventory();return;}
-if(a==='market-cancel'){const r=await Backend.call('marketCancel',{id:parseInt(act.dataset.id)});if(r.error)return showToast(r.error,'error');showToast('Лот снят, подарок возвращён','info');updateUI();renderMarket();renderInventory();return;}
+if(r.demo){showToast(`Демо-оплата ${r.need} ⭐...`,'info');setTimeout(async()=>{State.pending[r.pendId].paid=true;const res=await Backend.call('pendCheck',{pendId:r.pendId});if(res.ok){showToast(`Куплен ${GIFT_MAP[res.gift].n}!`,'money');FX.triggerWin();}else if(res.error)showToast(res.error,'error');},2000);return;}
+showToast(`Куплен ${GIFT_MAP[r.gift].n}!`,'money');FX.triggerWin();return;}
+if(a==='market-cancel'){const r=await Backend.call('marketCancel',{id:parseInt(act.dataset.id)});if(r.error)return showToast(r.error,'error');showToast('Лот снят, подарок возвращён','info');return;}
 if(a==='inv-open-case'){await openCase();return;}
-if(a==='inv-list'){openListModal(act.dataset.gift);return;}
-if(a==='inv-upg'){upg.src=act.dataset.gift;upg.target=null;switchView('view-upgrade');return;}
-if(a==='do-list'){const p=parseInt($('list-price').value);if(isNaN(p)||p<1)return showToast('Введите цену','error');const r=await Backend.call('marketList',{gift:act.dataset.gift,price:p});if(r.error)return showToast(r.error,'error');closeModal();showToast('Подарок выставлен 🛒','success');updateUI();renderInventory();refreshMarket();return;}
+if(a==='inv-list'){closeModal();openListModal(act.dataset.gift);return;}
+if(a==='inv-upg'){if(!owns(act.dataset.gift))return showToast('Подарка нет в инвентаре','error');upg.src=act.dataset.gift;upg.target=null;closeModal();switchView('view-upgrade');return;}
+if(a==='do-list'){const p=parseInt($('list-price').value);if(isNaN(p)||p<1)return showToast('Введите цену','error');const r=await Backend.call('marketList',{gift:act.dataset.gift,price:p});if(r.error)return showToast(r.error,'error');closeModal();showToast('Подарок выставлен 🛒','success');return;}
 if(a==='admin-toggle'){const r=await Backend.call('adminMode',{on:!State.user.adminMode});if(r.error)return showToast(r.error,'error');State.user.adminMode=r.on;showToast(r.on?'Режим бога ВКЛ 👑':'Режим бога ВЫКЛ','info');updateUI();renderUpgrade();persist();return;}
-if(a==='admin-gift'){const r=await Backend.call('adminGift',{gift:act.dataset.gift});if(r.error)return showToast(r.error,'error');showToast(act.dataset.gift==='case'?'Кейс выдан 📦':`Выдан: ${GIFT_MAP[act.dataset.gift].n}`,'success');updateUI();renderInventory();return;}
+if(a==='admin-gift'){const r=await Backend.call('adminGift',{gift:act.dataset.gift});if(r.error)return showToast(r.error,'error');showToast(act.dataset.gift==='case'?'Кейс выдан 📦':`Выдан: ${GIFT_MAP[act.dataset.gift].n}`,'success');return;}
 if(a==='pick-src'){pickSrcModal();return;}
 if(a==='pick-target'){pickTargetModal();return;}
 if(a==='sel-src'){upg.src=act.dataset.gift;upg.target=null;closeModal();renderUpgrade();return;}
@@ -660,8 +726,8 @@ if(a==='greed-start'){await startGreed();return;}
 if(a==='greed-click'){await greedClick();return;}
 if(a==='greed-take'){await greedTake();return;}
 if(a==='greed-again'){openArena('greed');return;}
-if(a==='daily'){const r=await Backend.call('daily');if(r.error)return showToast(r.error,'error');showToast('+250 FC получено!','money');FX.triggerWin();doSync();return;}
-if(a==='promo'){const r=await Backend.call('promo',{code:$('promo-input').value});if(r.error)return showToast(r.error,'error');showToast(`Промокод активирован! +${r.amount} FC`,'money');FX.triggerWin();$('promo-input').value='';doSync();return;}}
+if(a==='daily'){const r=await Backend.call('daily');if(r.error)return showToast(r.error,'error');showToast('+250 FC получено!','money');FX.triggerWin();return;}
+if(a==='promo'){const r=await Backend.call('promo',{code:$('promo-input').value});if(r.error)return showToast(r.error,'error');showToast(r.cases?`Промокод: +${r.cases} кейсов 📦`:`Промокод активирован! +${fmt(r.amount)} FC`,'money');FX.triggerWin();$('promo-input').value='';return;}}
 const pc=e.target.closest('.pay-card');
 if(pc){AudioEngine.play('click');
 if(pc.dataset.stars){const s=parseInt(pc.dataset.stars),r=await Backend.call('topup',{stars:s});if(r.error)return showToast(r.error,'error');

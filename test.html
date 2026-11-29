@@ -1,18 +1,105 @@
 <!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>foodUP test</title></head>
-<body style="background:#050508;color:#fff;font-family:sans-serif;padding:20px">
-<h3>Тест сервера foodUP</h3>
-<pre id="out" style="white-space:pre-wrap;background:#12121a;padding:14px;border-radius:12px">Проверяю...</pre>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>foodUP · диагностика</title>
+<style>
+:root{--bg:#050508;--glass:rgba(255,255,255,.04);--line:rgba(255,255,255,.08);--hi:rgba(255,255,255,.15);--primary:#7d5fff;--ok:#00e676;--bad:#ff3d71;--gold:#ffaa00;--ton:#0098ea;--mut:#8a8a9e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:#fff;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;min-height:100dvh;padding:20px 16px 40px;background-image:radial-gradient(60% 40% at 50% 0%,rgba(125,95,255,.18),transparent 70%),linear-gradient(180deg,#12121a,#050508)}
+.wrap{max-width:480px;margin:0 auto}
+h1{font-size:22px;font-weight:800;letter-spacing:-.5px;margin-bottom:4px}
+h1 span{color:var(--primary)}
+.sub{font-size:12px;color:var(--mut);font-weight:600;margin-bottom:16px;line-height:1.5}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px;backdrop-filter:blur(20px);box-shadow:0 8px 32px rgba(0,0,0,.25),inset 0 1px 0 var(--hi)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--mut)}
+.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.dot.bad{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+.dot.warn{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.dot.run{background:var(--ton);animation:p 1s infinite}
+@keyframes p{50%{opacity:.3}}
+.nm{flex:1;font-size:13px;font-weight:700}
+.st{font-size:11px;font-weight:800;color:var(--mut);text-align:right;max-width:46%;word-break:break-word}
+.st.ok{color:var(--ok)}.st.bad{color:var(--bad)}.st.warn{color:var(--gold)}
+#verdict{font-size:13px;font-weight:700;line-height:1.6;border-radius:16px;padding:14px;border:1px solid var(--line);background:var(--glass);margin-bottom:12px;white-space:pre-wrap}
+#verdict.ok{border-color:rgba(0,230,118,.4);color:#9dffc9;background:rgba(0,230,118,.07)}
+#verdict.bad{border-color:rgba(255,61,113,.4);color:#ffb3c6;background:rgba(255,61,113,.08)}
+#verdict.warn{border-color:rgba(255,170,0,.4);color:#ffe0b2;background:rgba(255,170,0,.08)}
+button{width:100%;padding:15px;border-radius:16px;border:none;font-weight:700;font-size:15px;cursor:pointer;background:linear-gradient(135deg,var(--primary),#5a3de8);color:#fff;box-shadow:0 8px 24px rgba(125,95,255,.3);margin-bottom:10px}
+button:active{transform:scale(.97)}
+button.ghost{background:var(--glass);border:1px solid var(--line);box-shadow:none}
+pre{background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:11px;line-height:1.6;color:var(--mut);max-height:220px;overflow:auto;white-space:pre-wrap;scrollbar-width:thin;scrollbar-color:rgba(125,95,255,.5) rgba(255,255,255,.03)}
+pre::-webkit-scrollbar{width:6px}
+pre::-webkit-scrollbar-track{background:rgba(255,255,255,.03);border-radius:3px}
+pre::-webkit-scrollbar-thumb{background:rgba(125,95,255,.5);border-radius:3px}
+pre::-webkit-scrollbar-thumb:hover{background:var(--primary)}
+.hint{font-size:11px;color:var(--mut);font-weight:600;line-height:1.6;margin-top:10px}
+</style></head><body><div class="wrap">
+<h1>food<span>UP</span> · диагностика</h1>
+<p class="sub">Каждая проверка ждёт максимум 7 секунд и сразу показывает результат. Если всё висело раньше — теперь увидим, где именно обрыв.</p>
+<div class="card" id="rows"></div>
+<div id="verdict">Нажми «Запустить проверки».</div>
+<button id="go">Запустить проверки ▶</button>
+<button class="ghost" id="copy">Скопировать отчёт 📋</button>
+<pre id="log">—</pre>
+<p class="hint">Если проверки воркера падают, а Cloudflare доступен — переключи Wi-Fi ↔ мобильный интернет и нажми «Запустить» ещё раз: так видно, блокирует ли сеть адрес workers.dev.</p>
+</div>
 <script>
 const API='https://foodup-api.andrey-kurbanov14.workers.dev';
-(async()=>{
-  const out=document.getElementById('out');
-  try{
-    const r=await fetch(API+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({route:'sync',data:{},initData:''})});
-    const t=await r.text();
-    out.textContent='HTTP '+r.status+'\n'+t.slice(0,600);
-  }catch(e){
-    out.textContent='FETCH FAILED: '+e.message+'\n=> воркер падает (1101) или недоступен / без CORS';
-  }
-})();
+const PROBES=[
+ {nm:'Интернет / Telegram',url:'https://api.telegram.org',mode:'no-cors'},
+ {nm:'Cloudflare доступен',url:'https://cloudflare.com/cdn-cgi/trace',mode:'cors'},
+ {nm:'Воркер: GET корень',url:API+'/',mode:'cors'},
+ {nm:'Воркер: POST /api',url:API+'/api',mode:'cors',post:true},
+ {nm:'Воркер: GET no-cors',url:API+'/',mode:'no-cors'}
+];
+const rows=document.getElementById('rows'),verdict=document.getElementById('verdict'),log=document.getElementById('log');
+let report=[];
+function render(results){
+ rows.innerHTML=PROBES.map((p,i)=>{
+  const r=results[i];
+  const cls=!r?'run':r.ok?'ok':r.warn?'warn':'bad';
+  const st=!r?'проверяю…':r.label;
+  return `<div class="row"><span class="dot ${cls}"></span><span class="nm">${p.nm}</span><span class="st ${cls}">${st}</span></div>`;
+ }).join('');
+}
+async function probe(p){
+ const t0=performance.now();const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),7000);
+ try{
+  const opt={method:p.post?'POST':'GET',mode:p.mode,signal:ctl.signal,cache:'no-store'};
+  if(p.post){opt.headers={'Content-Type':'application/json'};opt.body=JSON.stringify({route:'sync',data:{},initData:''});}
+  const r=await fetch(p.url,opt);clearTimeout(to);
+  const ms=Math.round(performance.now()-t0);
+  let txt='';if(p.mode==='cors'){txt=(await r.text()).slice(0,160);}
+  const ok=r.status===401||r.status===200||r.type==='opaque';
+  const warn=r.status===401;
+  return {ok,warn,status:r.status,label:(r.type==='opaque'?'opaque ok':('HTTP '+r.status))+' · '+ms+'ms',txt,ms};
+ }catch(e){
+  clearTimeout(to);const ms=Math.round(performance.now()-t0);
+  const timeout=e.name==='AbortError';
+  return {ok:false,status:0,label:(timeout?'TIMEOUT 7s':'FAIL')+' · '+ms+'ms',txt:timeout?'нет ответа за 7 секунд':String(e.message||e),ms};
+ }
+}
+async function run(){
+ report=[];render([]);verdict.className='';verdict.textContent='Проверяю…';
+ const results=[];
+ for(const p of PROBES){const r=await probe(p);results.push(r);report.push(p.nm+' → '+r.label+(r.txt?' | '+r.txt.replace(/\s+/g,' '):''));render(results);}
+ log.textContent=report.join('\n');
+ const [net,cf,get,post,nc]=results;
+ if(post.ok&&post.status===401){verdict.className='ok';verdict.textContent='✅ Сервер отвечает (401 — это правильно для пустого initData). Связь страница→воркер работает.\nПолностью закрой мини-апп в Telegram и открой заново кнопкой меню.';}
+ else if(post.status===500){verdict.className='warn';verdict.textContent='⚠️ Воркер падает внутри:\n'+post.txt+'\nПришли мне эту строку.';}
+ else if(get.err||post.err||nc.err){
+   if(cf.ok){verdict.className='bad';verdict.textContent='⛔ Cloudflare доступен, но workers.dev не отвечает из твоей сети (похоже на блокировку маршрута).\nПереключи Wi-Fi ↔ мобильный интернет и повтори. Если так же — нужен другой хост API или свой домен.';}
+   else if(!net.ok){verdict.className='bad';verdict.textContent='⛔ Нет интернета на этом устройстве/сети. Проверь соединение и повтори.';}
+   else{verdict.className='bad';verdict.textContent='⛔ Воркер не отвечает. Пришли отчёт ниже.';}
+ }
+ else{verdict.className='warn';verdict.textContent='Смешанный результат — пришли отчёт ниже.';}
+}
+document.getElementById('go').onclick=run;
+document.getElementById('copy').onclick=async()=>{
+ const t=report.join('\n')||log.textContent;
+ try{await navigator.clipboard.writeText(t);}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
+ const b=document.getElementById('copy');b.textContent='Скопировано ✅';setTimeout(()=>b.textContent='Скопировать отчёт 📋',1500);
+};
+render([]);
 </script></body></html>

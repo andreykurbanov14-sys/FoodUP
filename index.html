@@ -229,10 +229,15 @@ canvas#darts-canvas{width:260px;height:260px;filter:drop-shadow(0 12px 30px rgba
 .dart.thrown{transform:translateX(-50%) translateY(38px)}
 .darts-hub{position:absolute;left:50%;bottom:113px;transform:translateX(-50%);width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,#2a2a38,#0d0d14);border:2px solid var(--gold);box-shadow:0 0 16px rgba(255,170,0,.5);z-index:4;display:flex;align-items:center;justify-content:center;font-size:14px}
 .tm-wrap{position:relative;width:100%;max-width:320px;margin:6px auto;padding:26px 0}
-.tm-bar{position:relative;height:34px;border-radius:12px;overflow:hidden;margin-bottom:14px;border:1px solid var(--glass-border);background:linear-gradient(90deg,#1b1b2a,#2a1a4a,#12283a,#1b1b2a);box-shadow:inset 0 3px 10px rgba(0,0,0,.6)}
+.tm-wrap.boom{animation:iosShake .5s}
+.tm-bar{position:relative;height:34px;border-radius:12px;overflow:hidden;margin-bottom:14px;border:1px solid var(--glass-border);background:linear-gradient(90deg,#1b1b2a,#2a1a4a,#12283a,#1b1b2a);box-shadow:inset 0 3px 10px rgba(0,0,0,.6);transition:box-shadow .2s,border-color .2s}
 .tm-bar:last-child{margin-bottom:0}
-.tm-green{position:absolute;top:0;bottom:0;width:33.333%;background:linear-gradient(180deg,#00e676,#00994d);box-shadow:0 0 18px rgba(0,230,118,.65),inset 0 1px 0 rgba(255,255,255,.4);border-radius:8px}
+.tm-bar.boomline{border-color:var(--danger);box-shadow:inset 0 3px 10px rgba(0,0,0,.6),0 0 20px rgba(255,61,113,.55)}
+.tm-green{position:absolute;top:0;bottom:0;width:33.333%;background:linear-gradient(180deg,#00e676,#00994d);box-shadow:0 0 18px rgba(0,230,118,.65),inset 0 1px 0 rgba(255,255,255,.4);border-radius:8px;z-index:1}
 .tm-green::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent)}
+.tm-bomb{position:absolute;top:50%;transform:translateY(-50%);width:5%;aspect-ratio:1;min-width:13px;border-radius:5px;background:linear-gradient(180deg,#ff5c86,#8e0028);border:1px solid rgba(255,150,180,.95);box-shadow:0 0 12px rgba(255,61,113,.9),inset 0 1px 0 rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1;z-index:2;pointer-events:none}
+.tm-bomb.boom{animation:tmBoom .45s ease-out forwards;background:linear-gradient(180deg,#ffd54f,#ff3d71);box-shadow:0 0 26px rgba(255,170,0,.95);font-size:13px}
+@keyframes tmBoom{0%{transform:translateY(-50%) scale(1)}30%{transform:translateY(-50%) scale(2)}100%{transform:translateY(-50%) scale(1.35)}}
 .tm-mid{position:absolute;left:50%;top:18px;bottom:18px;width:2px;transform:translateX(-50%);background:repeating-linear-gradient(180deg,rgba(255,170,0,.85) 0 5px,transparent 5px 10px);z-index:3}
 .tm-arrow{position:absolute;left:50%;transform:translateX(-50%);width:4px;height:0;background:linear-gradient(180deg,var(--gold),var(--danger));box-shadow:0 0 14px rgba(255,170,0,.8);z-index:5;border-radius:2px;transition:height .22s cubic-bezier(.3,0,.2,1)}
 .tm-arrow.top{top:0}
@@ -432,7 +437,7 @@ const RARITIES={common:{name:'Обычный',color:'#8a8a9e',value:50000},rare:
 const R_ORDER=['common','rare','epic','legendary','mythic'];
 const DARTS=[0,.5,0,1.5,0,.5,0,3,0,.5,0,1.5,0,.5,0,6];
 const DARTS_C={0:'#22222e',0.5:'#0098ea',1.5:'#7d5fff',3:'#ffaa00',6:'#00e676'};
-const TM_MULT=[0,.3,1.1,3];
+const TM_MULT=[0,.3,1.1,3],TM_BOMB_W=.05;
 
 const FX={canvas:null,ctx:null,particles:[],animId:null,
 init(){this.canvas=document.getElementById('fx-canvas');this.ctx=this.canvas.getContext('2d');this.resize();window.addEventListener('resize',()=>this.resize());},
@@ -458,6 +463,7 @@ else if(type==='lose'){o.type='sawtooth';o.frequency.setValueAtTime(300,n);o.fre
 else if(type==='spin'){o.type='triangle';o.frequency.setValueAtTime(200,n);o.frequency.linearRampToValueAtTime(800,n+.2);g.gain.setValueAtTime(.05,n);g.gain.exponentialRampToValueAtTime(.001,n+.2);o.start(n);o.stop(n+.2);}
 else if(type==='pop'){o.type='sine';o.frequency.setValueAtTime(800,n);o.frequency.exponentialRampToValueAtTime(1200,n+.05);g.gain.setValueAtTime(.1,n);g.gain.exponentialRampToValueAtTime(.001,n+.1);o.start(n);o.stop(n+.1);}
 else if(type==='tick'){o.type='square';o.frequency.setValueAtTime(1000,n);g.gain.setValueAtTime(.03,n);g.gain.exponentialRampToValueAtTime(.001,n+.05);o.start(n);o.stop(n+.05);}
+else if(type==='boom'){o.type='sawtooth';o.frequency.setValueAtTime(180,n);o.frequency.exponentialRampToValueAtTime(40,n+.45);g.gain.setValueAtTime(.22,n);g.gain.exponentialRampToValueAtTime(.001,n+.5);o.start(n);o.stop(n+.5);}
 else if(type==='throw'){o.type='sawtooth';o.frequency.setValueAtTime(900,n);o.frequency.exponentialRampToValueAtTime(180,n+.16);g.gain.setValueAtTime(.12,n);g.gain.exponentialRampToValueAtTime(.001,n+.18);o.start(n);o.stop(n+.18);}}};
 
 const GIFTS=[
@@ -501,7 +507,7 @@ const upg={src:null,target:null,tariff:'fc',rot:0,busy:false,won:null};
 const minesUI={count:3,active:false,opened:[],bet:0,mines:3,mult:1};
 const glassUI={active:false,history:[],bet:0,pot:0,step:0};
 const dartsUI={rot:0,raf:0,spinning:false,busy:false,bet:0};
-const tmUI={raf:0,active:false,t0:0,cfg:null,bet:0,pos:[0,0,0],busy:false};
+const tmUI={raf:0,active:false,t0:0,cfg:null,bet:0,pos:[0,0,0],bpos:[0,0,0],busy:false};
 const Anim={stopAll(){State.arenaToken++;if(dartsUI.raf){cancelAnimationFrame(dartsUI.raf);dartsUI.raf=0;}if(tmUI.raf){cancelAnimationFrame(tmUI.raf);tmUI.raf=0;}dartsUI.spinning=false;dartsUI.busy=false;tmUI.active=false;tmUI.busy=false;}};
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -514,12 +520,15 @@ const payoutOf=p=>Math.floor(p*(1-MARKET_FEE));
 const upgChance=(s,t,tariff)=>isGod()?1:Math.min(.85,Math.max(.01,RARITIES[s].value/RARITIES[t].value*(tariff==='stars'?EDGE_STARS:EDGE_FC)));
 const minesMult=(o,m)=>{let x=1;for(let i=0;i<o;i++)x*=(25-i)/(25-m-i);return x;};
 const tmPos=(t,c,i)=>{let u=((t*c.sp[i]*c.dir[i]+c.ph[i])%2+2)%2;return (u<1?u:2-u)*(2/3);};
+const tmBombCfg=c=>({sp:[c.sp[1]*1.31+.25,c.sp[2]*1.17+.3,c.sp[0]*1.43+.2],ph:[(c.ph[0]+.73)%2,(c.ph[1]+1.31)%2,(c.ph[2]+.41)%2],dir:[-c.dir[0],-c.dir[1],-c.dir[2]]});
+const tmBPos=(t,c,i)=>{const b=tmBombCfg(c);let u=((t*b.sp[i]*b.dir[i]+b.ph[i])%2+2)%2;return (u<1?u:2-u)*(1-TM_BOMB_W);};
 const tmHit=p=>p<=.5&&p+1/3>=.5;
+const tmBoom=p=>p<=.5&&p+TM_BOMB_W>=.5;
 const myId=()=>String(State.user.id||'me');
 const ownListings=()=>State.market.filter(l=>l.status===0&&String(l.seller)===myId());
 const wdCat=()=>State.wdCatalog&&State.wdCatalog.length?State.wdCatalog:WD_FALLBACK;
-function persist(){if(State.online)return;try{localStorage.setItem('foodup_v9',JSON.stringify(State.user));localStorage.setItem('foodup_market_v9',JSON.stringify({m:State.market,s:State.seq}));localStorage.setItem('foodup_rounds_v9',JSON.stringify(State.rounds));localStorage.setItem('foodup_wd_v9',JSON.stringify(State.wd));}catch(e){}}
-function loadLocal(){try{const d=localStorage.getItem('foodup_v9');if(d)State.user={...State.user,...JSON.parse(d)};const m=localStorage.getItem('foodup_market_v9');if(m){const p=JSON.parse(m);State.market=p.m||[];State.seq=p.s||1;}const r=localStorage.getItem('foodup_rounds_v9');if(r)State.rounds=JSON.parse(r);const w=localStorage.getItem('foodup_wd_v9');if(w)State.wd=JSON.parse(w);}catch(e){}}
+function persist(){if(State.online)return;try{localStorage.setItem('foodup_v10',JSON.stringify(State.user));localStorage.setItem('foodup_market_v10',JSON.stringify({m:State.market,s:State.seq}));localStorage.setItem('foodup_rounds_v10',JSON.stringify(State.rounds));localStorage.setItem('foodup_wd_v10',JSON.stringify(State.wd));}catch(e){}}
+function loadLocal(){try{const d=localStorage.getItem('foodup_v10');if(d)State.user={...State.user,...JSON.parse(d)};const m=localStorage.getItem('foodup_market_v10');if(m){const p=JSON.parse(m);State.market=p.m||[];State.seq=p.s||1;}const r=localStorage.getItem('foodup_rounds_v10');if(r)State.rounds=JSON.parse(r);const w=localStorage.getItem('foodup_wd_v10');if(w)State.wd=JSON.parse(w);}catch(e){}}
 
 const DEX={seen:new Set(),
 load(){try{const d=localStorage.getItem('foodup_dex_v1');if(d)JSON.parse(d).forEach(i=>this.seen.add(i));}catch(e){}},
@@ -578,8 +587,11 @@ timingStart(d){const bet=Math.floor(d.bet);if(!(bet>0))return{error:'Ошибк�
 const cfg={sp:[1.05+rnd()*.5,.8+rnd()*.45,1.3+rnd()*.6],ph:[rnd()*2,rnd()*2,rnd()*2],dir:[rnd()<.5?1:-1,rnd()<.5?1:-1,rnd()<.5?1:-1]};
 State.rounds.timing={bet,t0:Date.now(),cfg};persist();return{ok:true,cfg};},
 timingStop(){const r=State.rounds.timing;if(!r)return{error:'Нет игры'};const t=(Date.now()-r.t0)/1000;
-const pos=[0,1,2].map(i=>tmPos(t,r.cfg,i));const hits=pos.filter(tmHit).length;const mult=TM_MULT[hits],payout=Math.floor(r.bet*mult);
-State.user.balance+=payout;State.user.gamesPlayed++;if(mult>=1)State.user.wins++;delete State.rounds.timing;persist();return{hits,mult,payout,pos,bet:r.bet};},
+const pos=[0,1,2].map(i=>tmPos(t,r.cfg,i)),bpos=[0,1,2].map(i=>tmBPos(t,r.cfg,i));
+const boomLine=bpos.findIndex(tmBoom),boom=boomLine>=0;
+const hits=boom?0:pos.filter(tmHit).length,mult=boom?0:TM_MULT[hits],payout=Math.floor(r.bet*mult);
+State.user.balance+=payout;State.user.gamesPlayed++;if(mult>=1)State.user.wins++;delete State.rounds.timing;persist();
+return{hits,mult,payout,pos,bpos,boom,boomLine,bet:r.bet};},
 wdCatalog(){return{catalog:WD_FALLBACK,live:true,botStars:null,mine:State.wd.filter(w=>String(w.user)===myId())};},
 wdRequest(d){const g=WD_FALLBACK.find(x=>x.id===d.gift);if(!g)return{error:'Нет такого подарка'};
 const pend=State.wd.filter(w=>String(w.user)===myId()&&w.status==='pending').length;
@@ -632,7 +644,7 @@ async function doSync(){const r=await Backend.call('sync');if(r.error)return sho
 async function refreshMarket(){const r=await Backend.call('market');if(!r.error){State.market=r.market||[];DEX.mark();renderMarket();renderInventory();}}
 const GAMES=[{id:'mines',name:'Мины',tag:'HOT',tagClass:'hot',icon:'💣',desc:'Поле 5×5. Больше мин — больше множитель. Внутри монеты и кейс!'},
 {id:'darts',name:'Дартс',tag:'SKILL',tagClass:'hot',icon:'🎯',desc:'Колесо крутится — брось дротик и останови сектор. До x6'},
-{id:'timing',name:'Тайминг',tag:'SKILL',tagClass:'top',icon:'⏱',desc:'Три зелёных сектора. Поймай стрелами все три — x3'},
+{id:'timing',name:'Тайминг',tag:'SKILL',tagClass:'top',icon:'⏱',desc:'Три зелёных сектора и бомбы. Поймай все три — x3'},
 {id:'glass',name:'Стекляшки',tag:'NEW',tagClass:'new',icon:'🧊',desc:'Бесконечный мост. +1/5 ставки за плиту, забирай когда хочешь'},
 {id:'greed',name:'Жадность',tag:'NEW',tagClass:'new',icon:'🫧',desc:'Удваивай ставку, но успей забрать!'}];
 function renderGamesList(){const l=$('games-list');l.innerHTML='';GAMES.forEach(g=>{const c=document.createElement('div');c.className='glass-card game-card';c.dataset.gameId=g.id;c.innerHTML=`<div class="game-row"><div class="game-icon">${g.icon}</div><div class="game-details"><div class="game-title">${g.name} <span class="tag ${g.tagClass}">${g.tag}</span></div><div class="game-desc">${g.desc}</div><div style="font-size:11px;color:var(--gold);margin-top:6px;font-weight:600;">Ставка: любая</div></div><div class="play-arrow">›</div></div>`;l.appendChild(c);});}
@@ -738,7 +750,7 @@ const c=$('game-controls-area');c.innerHTML=`<input type="number" id="bet-amount
 if(id==='mines')c.innerHTML+=`<div class="tariff-row">${[1,3,5].map(m=>`<div class="tariff-pill${m===minesUI.count?' active':''}" data-act="mines-count" data-m="${m}">💣 ${m}<small>${m===1?'осторожно':m===3?'риск':'хардкор'}</small></div>`).join('')}</div><button class="action-btn" data-act="mines-start">Начать игру 💣</button>`;
 else if(id==='glass')c.innerHTML+=`<button class="action-btn" data-act="glass-start">Выйти на мост 🧊</button>`;
 else if(id==='darts'){renderDartsStage();c.innerHTML=`<input type="number" id="bet-amount" placeholder="Сумма ставки (FC)" value="50" min="10" style="margin-bottom:16px;"><button class="action-btn" data-act="darts-throw" id="btn-darts">Бросить дротик 🎯</button><p class="hint" style="margin-top:10px;text-align:center;">x0 — мимо · x0.5 · x1.5 · x3 · x6 (джекпот)</p>`;}
-else if(id==='timing'){renderTimingStage();c.innerHTML=`<input type="number" id="bet-amount" placeholder="Сумма ставки (FC)" value="50" min="10" style="margin-bottom:16px;"><button class="action-btn" data-act="timing-start" id="btn-tm">Запустить линии ⏱</button><p class="hint" style="margin-top:10px;text-align:center;">1 сектор — x0.3 · 2 — x1.1 · 3 — x3</p>`;}
+else if(id==='timing'){renderTimingStage();c.innerHTML=`<input type="number" id="bet-amount" placeholder="Сумма ставки (FC)" value="50" min="10" style="margin-bottom:16px;"><button class="action-btn" data-act="timing-start" id="btn-tm">Запустить линии ⏱</button><p class="hint" style="margin-top:10px;text-align:center;">1 сектор — x0.3 · 2 — x1.1 · 3 — x3<br>💣 бомба под стрелой — взрыв и потеря ставки</p>`;}
 else c.innerHTML+=`<button class="action-btn" data-act="greed-start">Начать игру 🫧</button>`;
 switchView('view-arena');if(id==='darts')startDartsSpin();}
 function getBet(){const b=parseInt($('bet-amount')?$('bet-amount').value:0);if(isNaN(b)||b<=0){showToast('Введите ставку','error');return null;}if(!isGod()&&State.user.balance<b){showToast('Мало FC','error');return null;}return b;}
@@ -792,9 +804,10 @@ dartsUI.busy=false;const b2=$('btn-darts');if(b2)b2.disabled=false;
 if(tok===State.arenaToken)startDartsSpin();}
 
 /* ---- TIMING ---- */
-function renderTimingStage(){$('game-stage-area').innerHTML=`<div class="greed-info">Поймай зелёные секторы по центру</div><div class="tm-wrap" id="tm-wrap"><div class="tm-mid"></div><div class="tm-arrow top" id="tm-at"></div><div class="tm-arrow bot" id="tm-ab"></div>${[0,1,2].map(i=>`<div class="tm-bar"><div class="tm-green" id="tm-g${i}"></div></div>`).join('')}</div><div id="game-result-msg" class="result-text"></div>`;
-[0,1,2].forEach(i=>{const el=$('tm-g'+i);if(el)el.style.left=(i*22)+'%';});}
-function tmPaint(pos){[0,1,2].forEach(i=>{const el=$('tm-g'+i);if(el)el.style.left=(pos[i]*100)+'%';});}
+function renderTimingStage(){$('game-stage-area').innerHTML=`<div class="greed-info">Лови зелёное по центру · 💣 = взрыв</div><div class="tm-wrap" id="tm-wrap"><div class="tm-mid"></div><div class="tm-arrow top" id="tm-at"></div><div class="tm-arrow bot" id="tm-ab"></div>${[0,1,2].map(i=>`<div class="tm-bar" id="tm-bar${i}"><div class="tm-green" id="tm-g${i}"></div><div class="tm-bomb" id="tm-b${i}">💣</div></div>`).join('')}</div><div id="game-result-msg" class="result-text"></div>`;
+const bp=[8,55,30];
+[0,1,2].forEach(i=>{const g=$('tm-g'+i);if(g)g.style.left=(i*22)+'%';const b=$('tm-b'+i);if(b)b.style.left=bp[i]+'%';});}
+function tmPaint(pos,bpos){[0,1,2].forEach(i=>{const g=$('tm-g'+i);if(g)g.style.left=(pos[i]*100)+'%';const b=$('tm-b'+i);if(b&&bpos)b.style.left=(bpos[i]*100)+'%';});}
 async function timingStart(){if(tmUI.busy)return;const bet=getBet();if(bet===null)return;
 const tok=State.arenaToken;
 const tSend=Date.now();const r=await Backend.raw('timingStart',{bet});const tRecv=Date.now();
@@ -804,10 +817,12 @@ if(tok!==State.arenaToken||!arenaIs('timing'))return;
 tmUI.active=true;tmUI.bet=bet;tmUI.cfg=r.cfg;tmUI.t0=tSend+(tRecv-tSend)/2;tmUI.busy=false;
 ['tm-at','tm-ab'].forEach(id=>{const e=$(id);if(e)e.classList.remove('go');});
 document.querySelectorAll('.tm-hit').forEach(e=>e.remove());
-$('game-controls-area').innerHTML=`<button class="action-btn" data-act="timing-stop" id="btn-tm">СТОП ⏱</button><p class="hint" style="margin-top:10px;text-align:center;">Стрелы бьют по центру · таймер серверный</p>`;
+const wr=$('tm-wrap');if(wr)wr.classList.remove('boom');
+[0,1,2].forEach(i=>{const b=$('tm-b'+i);if(b){b.classList.remove('boom');b.textContent='💣';}const bar=$('tm-bar'+i);if(bar)bar.classList.remove('boomline');});
+$('game-controls-area').innerHTML=`<button class="action-btn" data-act="timing-stop" id="btn-tm">СТОП ⏱</button><p class="hint" style="margin-top:10px;text-align:center;">Стрелы бьют по центру · 💣 не задень · таймер серверный</p>`;
 AudioEngine.play('spin');
 const loop=()=>{if(!tmUI.active||!arenaIs('timing')){tmUI.raf=0;tmUI.active=false;return;}
-const t=(Date.now()-tmUI.t0)/1000;tmUI.pos=[0,1,2].map(i=>tmPos(t,tmUI.cfg,i));tmPaint(tmUI.pos);
+const t=(Date.now()-tmUI.t0)/1000;tmUI.pos=[0,1,2].map(i=>tmPos(t,tmUI.cfg,i));tmUI.bpos=[0,1,2].map(i=>tmBPos(t,tmUI.cfg,i));tmPaint(tmUI.pos,tmUI.bpos);
 tmUI.raf=requestAnimationFrame(loop);};
 if(tmUI.raf)cancelAnimationFrame(tmUI.raf);
 tmUI.raf=requestAnimationFrame(loop);}
@@ -817,19 +832,28 @@ const r=await Backend.call('timingStop');
 tmUI.active=false;if(tmUI.raf){cancelAnimationFrame(tmUI.raf);tmUI.raf=0;}
 if(r.error){tmUI.busy=false;const b=$('btn-tm');if(b)b.disabled=false;return showToast(r.error,'error');}
 if(tok!==State.arenaToken||!arenaIs('timing')){tmUI.busy=false;return;}
-tmPaint(r.pos);AudioEngine.play('throw');
+const bp=r.bpos||tmUI.bpos,boom=r.boom!==undefined?r.boom:bp.some(tmBoom);
+const boomLine=r.boomLine!==undefined?r.boomLine:bp.findIndex(tmBoom);
+tmPaint(r.pos,bp);AudioEngine.play('throw');
 ['tm-at','tm-ab'].forEach(id=>{const e=$(id);if(e)e.classList.add('go');});
 await sleep(260);
 if(tok!==State.arenaToken||!arenaIs('timing')){tmUI.busy=false;return;}
 const wrap=$('tm-wrap');
+if(boom){
+const bEl=$('tm-b'+(boomLine>=0?boomLine:0));if(bEl){bEl.classList.add('boom');bEl.textContent='💥';}
+const bar=$('tm-bar'+(boomLine>=0?boomLine:0));if(bar)bar.classList.add('boomline');
+if(wrap)wrap.classList.add('boom');
+FX.triggerLose();AudioEngine.play('boom');
+gameMsg(`💥 Взрыв · -${fmt(r.bet)} FC`,'lose');showToast('Бомба под стрелой — ставка сгорела','error');
+}else{
 if(wrap){const bars=wrap.querySelectorAll('.tm-bar');r.pos.forEach((p,i)=>{if(!tmHit(p))return;const bar=bars[i];if(!bar)return;
 const d=document.createElement('div');d.className='tm-hit on';d.style.top=(bar.offsetTop+bar.offsetHeight/2-6)+'px';wrap.appendChild(d);});}
 if(r.hits===3){FX.triggerWin();AudioEngine.play('win');gameMsg(`3/3 · x3 · +${fmt(r.payout)} FC`,'win');showToast(`Идеально! +${fmt(r.payout)} FC`,'money');}
 else if(r.mult>=1){FX.triggerWin();AudioEngine.play('win');gameMsg(`${r.hits}/3 · x${r.mult} · +${fmt(r.payout)} FC`,'win');showToast(`${r.hits} сектора · +${fmt(r.payout)} FC`,'money');}
 else if(r.hits>0){AudioEngine.play('pop');gameMsg(`${r.hits}/3 · ${fmt(r.payout)} FC`,'lose');showToast(`Только ${r.hits} сектор`,'info');}
-else{FX.triggerLose();AudioEngine.play('lose');gameMsg(`0/3 · -${fmt(r.bet)} FC`,'lose');showToast('Мимо всех секторов','error');}
+else{FX.triggerLose();AudioEngine.play('lose');gameMsg(`0/3 · -${fmt(r.bet)} FC`,'lose');showToast('Мимо всех секторов','error');}}
 updateUI();
-$('game-controls-area').innerHTML=`<input type="number" id="bet-amount" placeholder="Сумма ставки (FC)" value="${r.bet}" min="10" style="margin-bottom:16px;"><button class="action-btn" data-act="timing-again">Ещё раунд ⏱</button><p class="hint" style="margin-top:10px;text-align:center;">1 сектор — x0.3 · 2 — x1.1 · 3 — x3</p>`;
+$('game-controls-area').innerHTML=`<input type="number" id="bet-amount" placeholder="Сумма ставки (FC)" value="${r.bet}" min="10" style="margin-bottom:16px;"><button class="action-btn" data-act="timing-again">Ещё раунд ⏱</button><p class="hint" style="margin-top:10px;text-align:center;">1 сектор — x0.3 · 2 — x1.1 · 3 — x3<br>💣 бомба под стрелой — взрыв и потеря ставки</p>`;
 tmUI.busy=false;}
 
 /* ---- MINES / GLASS / GREED ---- */
@@ -889,7 +913,7 @@ modal(`<h3>ℹ️ Правила и честность</h3>
 <div class="lg-sec"><h4>🎨 Food-подарки</h4><p>Предметы инвентаря foodUP — <b>рисованные внутриигровые изображения</b>, не NFT и не подарки Telegram. Вывести их в Telegram нельзя; выводятся только подарки из каталога раздела «Вывод».</p></div>
 <div class="lg-sec"><h4>🛒 Рынок между игроками</h4><p>Сделки внутри игры за игровые единицы: обычные — за FC, остальные — за ✨. Комиссия сервиса <b>5%</b>. Пока подарок выставлен, он заблокирован для апгрейда и исчезает из инвентаря только после продажи.</p></div>
 <div class="lg-sec"><h4>💳 Покупки за Telegram Stars</h4><p>Оплата Stars — покупка цифрового игрового контента (FC). Платёж проводит Telegram, средства получает ${esc(op)}. Это не вклад и не обмен валют. Возвраты — через поддержку с учётом правил Telegram.</p></div>
-<div class="lg-sec"><h4>🎲 Случайные исходы и навык</h4><p>Кейсы, апгрейд, Мины, Стекляшки, Жадность и Дартс имеют <b>случайный результат</b>; Тайминг зависит от реакции и считается по серверному таймеру. В кейсе 5 предметов с равной вероятностью, шанс апгрейда показывается до запуска, секторы Дартса равновероятны. <b>Ставка может быть проиграна полностью.</b></p></div>
+<div class="lg-sec"><h4>🎲 Случайные исходы и навык</h4><p>Кейсы, апгрейд, Мины, Стекляшки, Жадность и Дартс имеют <b>случайный результат</b>; Тайминг зависит от реакции и считается по серверному таймеру — <b>бомба под стрелой обнуляет раунд</b> независимо от зелёных попаданий. В кейсе 5 предметов с равной вероятностью, шанс апгрейда показывается до запуска, секторы Дартса равновероятны. <b>Ставка может быть проиграна полностью.</b></p></div>
 <div class="lg-ok"><p>✅ Показанные шансы соответствуют реальным, результат считается на сервере, скрытых списаний нет.</p></div>
 <div class="lg-sec"><h4>🔞 Возраст и ответственность</h4><p>Приложение для лиц <b>18+</b>. Играй только на суммы, которые готов потерять. Если игра перестала быть развлечением — прекрати покупки.</p></div>
 <div class="lg-sec"><h4>🤝 Независимость</h4><p>foodUP — независимый проект, <b>не связан с Telegram</b> и не одобрен им. Товарные знаки принадлежат их владельцам.</p></div>
